@@ -245,7 +245,20 @@
             line-height: 1.7; max-height: 420px; overflow-y: auto;
             border-radius: 10px; font-size: 14px; color: #3a2a1a;
         }
-        .order-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+        .btn-copy-big {
+            display: block; width: 100%; margin-top: 16px;
+            padding: 16px; font-size: 18px; font-weight: bold;
+            border-radius: 14px; letter-spacing: 1px;
+            background: linear-gradient(135deg, #c9813c 0%, #8b4513 100%);
+            box-shadow: 0 4px 16px rgba(139,69,19,0.35);
+            transition: opacity 0.15s, transform 0.1s;
+        }
+        .btn-copy-big:active { transform: scale(0.97); opacity: 0.9; }
+        .btn-copy-big.copied {
+            background: linear-gradient(135deg, #27ae60, #1e8449);
+            box-shadow: 0 4px 16px rgba(39,174,96,0.35);
+        }
+        .order-actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 
         /* debug */
         .debug-panel {
@@ -260,11 +273,74 @@
         .btn-reset { padding: 14px 24px; font-size: 15px; border-radius: 40px; }
 
         @media (max-width: 640px) {
-            .content { padding: 14px; }
-            .section { padding: 16px; }
-            .header { padding: 24px 20px; }
-            .header h1 { font-size: 24px; }
-            .person-fields { grid-template-columns: 1fr; }
+            /* 整体布局 */
+            body { padding: 0; align-items: flex-start; background: #f5f0e8; }
+            .app-container { border-radius: 0; }
+            .container { border-radius: 0; box-shadow: none; }
+            .content { padding: 12px; }
+            .section { padding: 14px 12px; margin-bottom: 12px; border-radius: 10px; }
+
+            /* 头部 */
+            .header { padding: 20px 16px; border-radius: 0; }
+            .header h1 { font-size: 20px; letter-spacing: 1px; }
+            .header p { font-size: 12px; }
+
+            /* 退出按钮 */
+            .logout-btn { top: 10px; right: 10px; padding: 6px 12px; font-size: 12px; }
+
+            /* 标题 */
+            .section h2 { font-size: 15px; margin-bottom: 12px; }
+
+            /* 上传区 */
+            .upload-area { padding: 22px 16px; font-size: 14px; }
+            .images-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .img-item img { height: 80px; }
+
+            /* 证件类型选择 */
+            .type-selector { gap: 8px; }
+            .type-selector label { padding: 6px 12px; font-size: 13px; }
+
+            /* 旅客信息 */
+            .person-entry { padding: 12px; }
+            .person-fields { grid-template-columns: 1fr; gap: 6px; }
+            .person-fields input { font-size: 15px; padding: 10px 12px; }
+
+            /* 时间轴 */
+            .time-axis { gap: 8px; }
+            .time-btn { padding: 9px 14px; font-size: 13px; flex: 1; min-width: 0; text-align: center; }
+            #customTime { max-width: 100% !important; margin-top: 4px; }
+
+            /* 日期 */
+            #showDate { max-width: 100% !important; font-size: 15px; }
+
+            /* 价格网格 */
+            .price-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .price-option { padding: 12px 6px; font-size: 15px; border-radius: 10px; }
+            .price-custom-card { padding: 8px 4px; min-width: 0; }
+            .price-custom-card input { font-size: 15px; }
+
+            /* 电话 */
+            #phone { max-width: 100% !important; }
+            #copyPhoneBtn { width: 100%; margin-top: 4px; }
+
+            /* 操作按钮 */
+            .action-row { flex-direction: column; gap: 10px; margin: 16px 0; }
+            .btn-generate { width: 100%; padding: 14px; font-size: 16px; }
+            .btn-reset { width: 100%; padding: 12px; font-size: 15px; }
+
+            /* 订单 */
+            .order-box { font-size: 13px; padding: 14px; }
+            .order-actions { flex-direction: column; }
+            .order-actions .btn { width: 100%; text-align: center; }
+
+            /* 通用按钮加大触摸区 */
+            .btn { min-height: 44px; }
+            input, select { min-height: 44px; font-size: 16px; } /* 防止 iOS 自动缩放 */
+        }
+
+        @media (max-width: 380px) {
+            .price-grid { grid-template-columns: repeat(2, 1fr); }
+            .time-btn { font-size: 12px; padding: 8px 10px; }
         }
     </style>
 </head>
@@ -332,7 +408,7 @@
             <!-- 第二步：演出日期 -->
             <div class="section">
                 <h2>📅 第二步：选择演出日期</h2>
-                <input type="date" id="showDate" style="max-width:260px;">
+                <input type="date" id="showDate" style="max-width:260px; width:100%;">
             </div>
 
             <!-- 第三步：场次 -->
@@ -344,7 +420,7 @@
                     <button class="time-btn" data-time="19:00">19:00</button>
                     <button class="time-btn" data-time="20:30">20:30</button>
                 </div>
-                <input type="time" id="customTime" placeholder="自定义时间" style="max-width:200px; margin-bottom:0;">
+                <input type="time" id="customTime" placeholder="自定义时间" style="max-width:200px; margin-bottom:0; width:100%;">
             </div>
 
             <!-- 第四步：票价 -->
@@ -372,7 +448,7 @@
             <!-- 第五步：联系电话 -->
             <div class="section">
                 <h2>📞 第五步：联系电话</h2>
-                <input type="tel" id="phone" placeholder="请输入联系电话" maxlength="20" style="max-width:300px; margin-bottom:8px;">
+                <input type="tel" id="phone" placeholder="请输入联系电话" maxlength="20" style="max-width:300px; width:100%; margin-bottom:8px;">
                 <br>
                 <button class="btn btn-secondary" id="copyPhoneBtn" style="font-size:14px; padding:9px 18px;">📋 复制电话</button>
             </div>
@@ -387,8 +463,11 @@
             <div id="outputDiv" style="display:none;" class="section">
                 <h2>📄 订单预览</h2>
                 <div class="order-box" id="orderBox"></div>
+                <!-- 手机端大按钮 -->
+                <button class="btn btn-copy-big" id="copyOrderBtn">
+                    <span id="copyBtnIcon">📋</span> 复制订单
+                </button>
                 <div class="order-actions">
-                    <button class="btn" id="copyOrderBtn">📋 复制订单</button>
                     <button class="btn btn-secondary" id="printOrderBtn">🖨️ 打印</button>
                 </div>
             </div>
@@ -715,8 +794,43 @@
 
     document.getElementById('copyOrderBtn').addEventListener('click', () => {
         const txt = document.getElementById('orderBox').textContent;
-        navigator.clipboard.writeText(txt).then(() => showMsg('✅ 订单已复制到剪贴板', 'success'));
+        const btn = document.getElementById('copyOrderBtn');
+        const icon = document.getElementById('copyBtnIcon');
+
+        function onCopied() {
+            btn.classList.add('copied');
+            icon.textContent = '✅';
+            btn.childNodes[1].textContent = ' 已复制！';
+            showMsg('✅ 订单已复制到剪贴板', 'success');
+            setTimeout(() => {
+                btn.classList.remove('copied');
+                icon.textContent = '📋';
+                btn.childNodes[1].textContent = ' 复制订单';
+            }, 2500);
+        }
+
+        // 优先用现代 API，iOS/Android 均支持
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(txt).then(onCopied).catch(() => fallbackCopy(txt, onCopied));
+        } else {
+            fallbackCopy(txt, onCopied);
+        }
     });
+
+    function fallbackCopy(text, onSuccess) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.focus(); ta.select();
+        try {
+            document.execCommand('copy');
+            onSuccess();
+        } catch(e) {
+            showMsg('❌ 复制失败，请长按文字手动复制', 'error');
+        }
+        document.body.removeChild(ta);
+    }
 
     document.getElementById('copyPhoneBtn').addEventListener('click', () => {
         const p = document.getElementById('phone').value.trim();
