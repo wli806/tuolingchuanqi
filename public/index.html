@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>驼铃传奇 - 门票订单系统（支持护照）</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f5f0e8;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+        }
+
+        /* ===== 登录 ===== */
+        .login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(6px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000;
+        }
+        .login-card {
+            background: white;
+            padding: 44px 34px 36px;
+            border-radius: 20px;
+            width: 380px; max-width: 92%;
+            box-shadow: 0 24px 48px rgba(0,0,0,0.25);
+            text-align: center;
+            animation: fadeIn 0.35s ease;
+        }
+        @keyframes fadeIn { from { opacity:0; transform:scale(0.94); } to { opacity:1; transform:scale(1); } }
+        .login-logo {
+            width: 68px; height: 68px; border-radius: 50%;
+            background: linear-gradient(135deg, #c9813c 0%, #8b4513 100%);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px; margin: 0 auto 16px;
+            box-shadow: 0 8px 20px rgba(139,69,19,0.35);
+        }
+        .login-card h2 {
+            font-size: 22px; margin-bottom: 6px;
+            background: linear-gradient(135deg, #c9813c 0%, #8b4513 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        .login-subtitle { color: #999; font-size: 13px; margin-bottom: 22px; }
+        .login-card input[type="text"],
+        .login-card input[type="password"] {
+            width: 100%; padding: 13px 16px; margin: 8px 0;
+            border: 1.5px solid #e0d5c5; border-radius: 40px;
+            font-size: 15px; transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+        .login-card input:focus { border-color: #c9813c; box-shadow: 0 0 0 3px rgba(201,129,60,0.18); }
+        .remember-row {
+            display: flex; align-items: center; justify-content: space-between;
+            margin: 10px 4px 6px; font-size: 13px; color: #666;
+        }
+        .remember-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .remember-row input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; }
+        .login-btn {
+            width: 100%; padding: 13px;
+            background: linear-gradient(135deg, #c9813c 0%, #8b4513 100%);
+            border: none; color: white; font-size: 17px; font-weight: bold;
+            border-radius: 40px; cursor: pointer; margin-top: 12px;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .login-btn:hover { opacity: 0.9; }
+        .login-btn:active { transform: scale(0.98); }
+        .login-error {
+            color: #e74c3c; font-size: 13px; margin-top: 12px;
+            min-height: 20px; transition: opacity 0.3s;
+        }
+        .login-hint { margin-top: 22px; font-size: 12px; color: #bbb; }
+
+        /* ===== 主应用 ===== */
+        .app-container { width: 100%; max-width: 1200px; margin: 0 auto; display: none; }
+        .logout-btn {
+            position: fixed; top: 14px; right: 14px;
+            background: #dc3545; color: white; border: none;
+            border-radius: 30px; padding: 8px 18px; cursor: pointer;
+            z-index: 900; font-weight: bold; font-size: 13px;
+            box-shadow: 0 4px 12px rgba(220,53,69,0.3);
+            transition: opacity 0.2s;
+        }
+        .logout-btn:hover { opacity: 0.85; }
+        .container { background: white; border-radius: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden; }
+        .header {
+            background: linear-gradient(135deg, #c9813c 0%, #8b4513 100%);
+            color: white; padding: 32px 30px; text-align: center;
+        }
+        .header h1 { font-size: 30px; margin-bottom: 6px; letter-spacing: 2px; }
+        .header p { opacity: 0.85; font-size: 14px; }
+        .content { padding: 24px; }
+        .section {
+            background: #faf8f5; padding: 22px; border-radius: 10px;
+            margin-bottom: 20px; border: 1px solid #ede8df;
+        }
+        .section h2 {
+            font-size: 17px; margin-bottom: 14px; color: #5a3a1a;
+            display: flex; align-items: center; gap: 8px;
+        }
+        input[type="text"], input[type="tel"], input[type="date"], input[type="time"], select {
+            padding: 10px 14px; border: 1.5px solid #ddd; border-radius: 8px;
+            margin-bottom: 10px; width: 100%; font-size: 15px;
+            transition: border-color 0.2s; outline: none;
+        }
+        input:focus, select:focus { border-color: #c9813c; box-shadow: 0 0 0 3px rgba(201,129,60,0.15); }
+        .btn {
+            padding: 11px 20px; border: none; border-radius: 8px; cursor: pointer;
+            font-weight: bold; background: linear-gradient(135deg, #c9813c 0%, #8b4513 100%);
+            color: white; font-size: 15px; transition: opacity 0.2s, transform 0.1s;
+        }
+        .btn:hover { opacity: 0.88; }
+        .btn:active { transform: scale(0.97); }
+        .btn-secondary { background: #6c757d; }
+
+        /* 上传区 */
+        .upload-area {
+            border: 2px dashed #c9813c; padding: 32px; text-align: center;
+            cursor: pointer; background: #fdf7ef; border-radius: 12px;
+            margin-bottom: 12px; transition: background 0.2s, border-color 0.2s;
+            font-size: 15px; color: #8b6340;
+        }
+        .upload-area:hover, .upload-area.dragover { background: #fdefd8; border-color: #8b4513; }
+        .images-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 12px; margin-top: 16px;
+        }
+        .img-item { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+        .img-item img { width: 100%; height: 100px; object-fit: cover; display: block; }
+        .img-overlay {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: rgba(0,0,0,0.45); padding: 4px 6px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .img-status { font-size: 11px; color: white; }
+        .img-remove {
+            background: #dc3545; color: white; border: none;
+            padding: 2px 7px; font-size: 12px; cursor: pointer; border-radius: 20px;
+        }
+
+        /* OCR 区域 */
+        .ocr-section { display: none; margin-top: 16px; }
+        .ocr-section h3 { font-size: 15px; margin-bottom: 12px; color: #5a3a1a; }
+        .person-entry {
+            background: white; padding: 14px 16px; margin-bottom: 12px;
+            border-left: 3px solid #c9813c; border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .person-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+        }
+        .person-label { font-weight: bold; color: #5a3a1a; font-size: 14px; }
+        .person-type-badge {
+            font-size: 11px; padding: 2px 8px; border-radius: 20px; color: white;
+            background: #c9813c;
+        }
+        .person-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .person-fields input { margin-bottom: 0; font-size: 14px; }
+        .person-delete {
+            display: block; width: 100%; margin-top: 8px;
+            background: #fee; border: 1px solid #f5c5c5; color: #dc3545;
+            padding: 6px; border-radius: 6px; cursor: pointer; font-size: 13px;
+        }
+        .person-delete:hover { background: #fdd; }
+
+        /* OCR loading indicator */
+        .ocr-loading {
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 14px; background: #fff3e0; border-radius: 8px;
+            font-size: 13px; color: #8b4513; margin-bottom: 8px;
+        }
+        .spinner {
+            width: 16px; height: 16px; border: 2px solid #c9813c;
+            border-top-color: transparent; border-radius: 50%;
+            animation: spin 0.8s linear infinite; flex-shrink: 0;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* 类型选择 */
+        .type-selector { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+        .type-selector label {
+            display: flex; align-items: center; gap: 6px; cursor: pointer;
+            background: #f0ebe3; padding: 7px 14px; border-radius: 30px;
+            font-size: 14px; transition: background 0.2s;
+        }
+        .type-selector label:hover { background: #e8dfd3; }
+        .type-selector input[type="radio"] { width: auto; margin-bottom: 0; cursor: pointer; }
+        .type-selector input[type="radio"]:checked + span { color: #8b4513; font-weight: bold; }
+
+        /* 时间轴 */
+        .time-axis { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+        .time-btn {
+            padding: 9px 18px; border: 2px solid #ddd; cursor: pointer;
+            background: white; border-radius: 30px; font-size: 14px;
+            transition: all 0.2s; font-weight: 500;
+        }
+        .time-btn:hover { border-color: #c9813c; color: #8b4513; }
+        .time-btn.selected { background: linear-gradient(135deg, #c9813c 0%, #8b4513 100%); color: white; border-color: #8b4513; }
+
+        /* 价格网格 */
+        .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 12px; }
+        .price-option {
+            padding: 14px 10px; text-align: center; border: 2px solid #ddd;
+            cursor: pointer; border-radius: 12px; font-weight: bold; font-size: 16px;
+            transition: all 0.2s; color: #5a3a1a;
+        }
+        .price-option:hover { border-color: #c9813c; background: #fdf7ef; }
+        .price-option.selected { background: linear-gradient(135deg, #c9813c 0%, #8b4513 100%); color: white; border-color: #8b4513; }
+        .price-custom-card {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border: 2px dashed #c9813c; border-radius: 12px; padding: 8px 6px;
+            background: #fdf7ef; gap: 4px; min-width: 90px;
+        }
+        .price-custom-card span { font-size: 12px; color: #a07040; font-weight: bold; }
+        .price-custom-card input {
+            width: 100%; border: none; background: transparent; text-align: center;
+            font-size: 16px; font-weight: bold; color: #5a3a1a; outline: none;
+            padding: 0; margin: 0;
+        }
+        .price-custom-card input::placeholder { color: #c9a87a; font-size: 13px; font-weight: normal; }
+        .price-custom-card.active { border-style: solid; border-color: #8b4513; background: linear-gradient(135deg, #c9813c 0%, #8b4513 100%); }
+        .price-custom-card.active span, .price-custom-card.active input { color: white; }
+        .price-custom-card.active input::placeholder { color: rgba(255,255,255,0.7); }
+
+        /* 消息提示 */
+        .msg {
+            padding: 12px 16px; border-radius: 10px; margin-bottom: 18px;
+            font-size: 14px; display: none; animation: fadeIn 0.3s ease;
+        }
+        .msg.show { display: block; }
+        .msg-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .msg-error   { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .msg-info    { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .msg-loading { background: #e8f4fd; color: #0c5460; border: 1px solid #bee5eb; }
+
+        /* 订单输出 */
+        .order-box {
+            background: #faf8f5; padding: 20px; border: 1px solid #e0d5c5;
+            white-space: pre-wrap; font-family: "Courier New", monospace;
+            line-height: 1.7; max-height: 420px; overflow-y: auto;
+            border-radius: 10px; font-size: 14px; color: #3a2a1a;
+        }
+        .order-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+
+        /* debug */
+        .debug-panel {
+            background: #f8f9fa; padding: 12px; font-size: 12px; margin-top: 12px;
+            display: none; white-space: pre-wrap; word-break: break-all;
+            border: 1px solid #ccc; border-radius: 8px; max-height: 300px; overflow-y: auto;
+        }
+
+        /* 操作区 */
+        .action-row { text-align: center; margin: 22px 0; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .btn-generate { padding: 14px 36px; font-size: 17px; border-radius: 40px; }
+        .btn-reset { padding: 14px 24px; font-size: 15px; border-radius: 40px; }
+
+        @media (max-width: 640px) {
+            .content { padding: 14px; }
+            .section { padding: 16px; }
+            .header { padding: 24px 20px; }
+            .header h1 { font-size: 24px; }
+            .person-fields { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 登录弹窗 -->
+<div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+        <div class="login-logo">🐪</div>
+        <h2>驼铃传奇</h2>
+        <p class="login-subtitle">门票订单系统 · 请登录</p>
+        <input type="text" id="loginUsername" placeholder="账号" autocomplete="username">
+        <input type="password" id="loginPassword" placeholder="密码" autocomplete="current-password">
+        <div class="remember-row">
+            <label>
+                <input type="checkbox" id="rememberCheckbox">
+                <span>一周内自动登录</span>
+            </label>
+        </div>
+        <button class="login-btn" id="loginBtn">登 录</button>
+        <div id="loginError" class="login-error"></div>
+        <p class="login-hint">账号: admin &nbsp;|&nbsp; 密码: tuoling2024</p>
+    </div>
+</div>
+
+<button id="logoutBtn" class="logout-btn" style="display:none;">退出登录</button>
+
+<div id="appContainer" class="app-container">
+    <div class="container">
+        <div class="header">
+            <h1>🐪 驼铃传奇 - 门票订单</h1>
+            <p>支持身份证 / 护照 OCR 识别（阿里百炼驱动）</p>
+        </div>
+        <div class="content">
+            <div id="msg" class="msg"></div>
+
+            <!-- 第一步：上传证件 -->
+            <div class="section">
+                <h2>📋 第一步：上传证件照</h2>
+                <div class="type-selector">
+                    <label>
+                        <input type="radio" name="docType" value="idcard" checked>
+                        <span>🪪 居民身份证</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="docType" value="passport">
+                        <span>📕 护照</span>
+                    </label>
+                </div>
+                <div class="upload-area" id="uploadArea">
+                    📷 点击上传 或 拖拽图片到这里<br>
+                    <span style="font-size:13px; opacity:0.7;">支持 JPG / PNG / HEIC，每张最大 15MB</span>
+                </div>
+                <input type="file" id="fileInput" multiple accept="image/*" style="display:none">
+                <div class="images-grid" id="imgGrid"></div>
+                <div id="ocrLoadingArea"></div>
+                <div class="ocr-section" id="ocrDiv">
+                    <h3>✏️ 识别结果（可手动修正）</h3>
+                    <div id="personsList"></div>
+                    <button class="btn btn-secondary" id="toggleDebugBtn" style="font-size:13px; padding:8px 14px; margin-top:4px;">🔍 查看 OCR 原始文本</button>
+                    <div id="debugPanel" class="debug-panel"></div>
+                </div>
+            </div>
+
+            <!-- 第二步：演出日期 -->
+            <div class="section">
+                <h2>📅 第二步：选择演出日期</h2>
+                <input type="date" id="showDate" style="max-width:260px;">
+            </div>
+
+            <!-- 第三步：场次 -->
+            <div class="section">
+                <h2>🕒 第三步：选择场次</h2>
+                <div class="time-axis">
+                    <button class="time-btn" data-time="14:00">14:00</button>
+                    <button class="time-btn" data-time="15:30">15:30</button>
+                    <button class="time-btn" data-time="19:00">19:00</button>
+                    <button class="time-btn" data-time="20:30">20:30</button>
+                </div>
+                <input type="time" id="customTime" placeholder="自定义时间" style="max-width:200px; margin-bottom:0;">
+            </div>
+
+            <!-- 第四步：票价 -->
+            <div class="section">
+                <h2>💰 第四步：选择票价</h2>
+                <div class="price-grid">
+                    <div class="price-option" data-price="298">¥298</div>
+                    <div class="price-option" data-price="348">¥348</div>
+                    <div class="price-option" data-price="398">¥398</div>
+                    <div class="price-option" data-price="468">¥468</div>
+                    <div class="price-option" data-price="588">¥588</div>
+                    <div class="price-option" data-price="688">¥688</div>
+                    <div class="price-custom-card" id="customPriceCard">
+                        <span>自定义</span>
+                        <div style="display:flex; align-items:baseline; gap:1px;">
+                            <span style="font-size:13px;">¥</span>
+                            <input type="number" id="customPrice" placeholder="金额" min="1" max="99999"
+                                oninput="onCustomPriceInput(this.value)"
+                                onfocus="onCustomPriceFocus()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 第五步：联系电话 -->
+            <div class="section">
+                <h2>📞 第五步：联系电话</h2>
+                <input type="tel" id="phone" placeholder="请输入联系电话" maxlength="20" style="max-width:300px; margin-bottom:8px;">
+                <br>
+                <button class="btn btn-secondary" id="copyPhoneBtn" style="font-size:14px; padding:9px 18px;">📋 复制电话</button>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="action-row">
+                <button class="btn btn-generate" id="generateBtn">✨ 生成订单</button>
+                <button class="btn btn-secondary btn-reset" id="resetBtn">🔄 重置</button>
+            </div>
+
+            <!-- 订单输出 -->
+            <div id="outputDiv" style="display:none;" class="section">
+                <h2>📄 订单预览</h2>
+                <div class="order-box" id="orderBox"></div>
+                <div class="order-actions">
+                    <button class="btn" id="copyOrderBtn">📋 复制订单</button>
+                    <button class="btn btn-secondary" id="printOrderBtn">🖨️ 打印</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== 登录系统 ==========
+    const STORAGE_KEY = 'tuoling_session';
+    const loginOverlay = document.getElementById('loginOverlay');
+    const appContainer = document.getElementById('appContainer');
+    const logoutBtn    = document.getElementById('logoutBtn');
+
+    async function checkSession() {
+        try {
+            const r = await fetch('/api/session');
+            const d = await r.json();
+            if (d.loggedIn) { setLoggedIn(true); return true; }
+        } catch(e) {}
+        // 检查本地缓存（离线时用）
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+            try {
+                const data = JSON.parse(stored);
+                if (data.expiry && Date.now() < data.expiry) {
+                    // 凭据仍在有效期，尝试自动登录
+                    const ok = await doLogin(data.u, data.p);
+                    if (ok) return true;
+                }
+                localStorage.removeItem(STORAGE_KEY);
+            } catch(e) {}
+        }
+        setLoggedIn(false);
+        return false;
+    }
+
+    function setLoggedIn(v) {
+        if (v) {
+            loginOverlay.style.display = 'none';
+            appContainer.style.display = 'block';
+            logoutBtn.style.display = 'block';
+        } else {
+            loginOverlay.style.display = 'flex';
+            appContainer.style.display = 'none';
+            logoutBtn.style.display = 'none';
+        }
+    }
+
+    async function doLogin(user, pass) {
+        try {
+            const r = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: user, password: pass })
+            });
+            const d = await r.json();
+            return d.success;
+        } catch(e) { return false; }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+        const user = document.getElementById('loginUsername').value.trim();
+        const pass = document.getElementById('loginPassword').value.trim();
+        const remember = document.getElementById('rememberCheckbox').checked;
+        const errEl = document.getElementById('loginError');
+        errEl.textContent = '';
+        if (!user || !pass) { errEl.textContent = '请填写账号和密码'; return; }
+        const ok = await doLogin(user, pass);
+        if (ok) {
+            if (remember) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    u: user, p: pass,
+                    expiry: Date.now() + 7 * 24 * 60 * 60 * 1000
+                }));
+            } else {
+                localStorage.removeItem(STORAGE_KEY);
+            }
+            setLoggedIn(true);
+            resetAllData();
+        } else {
+            errEl.textContent = '账号或密码错误，请重试';
+        }
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+        await fetch('/api/logout', { method: 'POST' });
+        localStorage.removeItem(STORAGE_KEY);
+        setLoggedIn(false);
+        resetAllData();
+    });
+
+    ['loginUsername', 'loginPassword'].forEach(id => {
+        document.getElementById(id).addEventListener('keypress', e => {
+            if (e.key === 'Enter') document.getElementById('loginBtn').click();
+        });
+    });
+
+    checkSession();
+
+    // ========== 核心数据 ==========
+    let images = [];        // { dataUrl, file }
+    let people = [];        // { name, number, type, rawText }
+    let ocrPending = 0;
+    let selectedPrice = null;
+    let selectedTime = null;
+
+    function getDocType() {
+        return document.querySelector('input[name="docType"]:checked').value;
+    }
+
+    // ========== 上传 & OCR ==========
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput  = document.getElementById('fileInput');
+
+    uploadArea.addEventListener('click', () => fileInput.click());
+    uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+    uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+    uploadArea.addEventListener('drop', e => {
+        e.preventDefault(); uploadArea.classList.remove('dragover');
+        handleFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+    function handleFiles(files) {
+        for (const f of files) {
+            if (!f.type.startsWith('image/')) continue;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const idx = images.length;
+                images.push({ dataUrl: e.target.result, file: f });
+                people.push({ name: '', number: '', type: getDocType(), rawText: '', loading: true });
+                renderImages();
+                runOCR(f, idx);
+            };
+            reader.readAsDataURL(f);
+        }
+    }
+
+    async function runOCR(file, idx) {
+        ocrPending++;
+        updateOCRLoadingUI();
+        try {
+            const form = new FormData();
+            form.append('image', file);
+            form.append('docType', people[idx].type);
+
+            const res = await fetch('/api/ocr', { method: 'POST', body: form });
+            if (res.status === 401) { showMsg('登录已过期，请重新登录', 'error'); setLoggedIn(false); return; }
+
+            const data = await res.json();
+            if (!data.success) throw new Error(data.error || '识别失败');
+
+            people[idx].name    = data.name || '';
+            people[idx].number  = data.number || '';
+            people[idx].rawText = data.rawText || '';
+            people[idx].loading = false;
+            if (data.name || data.number) {
+                showMsg(`✅ 第 ${idx+1} 张识别完成：${data.name || '（姓名未识别）'}`, 'success');
+            } else {
+                showMsg(`⚠️ 第 ${idx+1} 张识别完成，但未提取到信息，请手动填写`, 'info');
+            }
+        } catch(e) {
+            people[idx].loading = false;
+            people[idx].rawText = '错误详情: ' + e.message;
+            // 显示实际错误，方便排查
+            showMsg(`❌ 第 ${idx+1} 张识别失败：${e.message}`, 'error', 8000);
+        } finally {
+            ocrPending--;
+            updateOCRLoadingUI();
+            renderPersonsList();
+        }
+    }
+
+    function updateOCRLoadingUI() {
+        const area = document.getElementById('ocrLoadingArea');
+        if (ocrPending > 0) {
+            area.innerHTML = `<div class="ocr-loading"><div class="spinner"></div>正在识别第 ${images.length - ocrPending + 1} / ${images.length} 张证件，请稍候…</div>`;
+        } else {
+            area.innerHTML = '';
+        }
+    }
+
+    function renderImages() {
+        const grid = document.getElementById('imgGrid');
+        grid.innerHTML = images.map((img, i) => `
+            <div class="img-item">
+                <img src="${img.dataUrl}" alt="证件${i+1}">
+                <div class="img-overlay">
+                    <span class="img-status">${people[i]?.loading ? '识别中…' : (people[i]?.name || `第${i+1}张`)}</span>
+                    <button class="img-remove" onclick="removeImage(${i})">✕</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    window.removeImage = function(i) {
+        images.splice(i, 1);
+        people.splice(i, 1);
+        renderImages();
+        renderPersonsList();
+    };
+
+    function renderPersonsList() {
+        const ocrDiv = document.getElementById('ocrDiv');
+        if (images.length === 0) { ocrDiv.style.display = 'none'; return; }
+        ocrDiv.style.display = 'block';
+
+        const typeLabel = t => t === 'idcard' ? '身份证号' : '护照号';
+        const typeBadge = t => t === 'idcard' ? '身份证' : '护照';
+
+        document.getElementById('personsList').innerHTML = people.map((p, i) => `
+            <div class="person-entry">
+                <div class="person-header">
+                    <span class="person-label">第 ${i+1} 位旅客</span>
+                    <span class="person-type-badge">${typeBadge(p.type)}</span>
+                </div>
+                ${p.loading
+                    ? '<div style="color:#999; font-size:14px;">⏳ 正在识别，请稍候…</div>'
+                    : `<div class="person-fields">
+                        <input type="text" placeholder="姓名" value="${escapeHtml(p.name)}"
+                            oninput="people[${i}].name=this.value">
+                        <input type="text" placeholder="${typeLabel(p.type)}" value="${escapeHtml(p.number)}"
+                            oninput="people[${i}].number=this.value.toUpperCase()" maxlength="30">
+                    </div>`
+                }
+                <button class="person-delete" onclick="removeImage(${i})">🗑 删除此人</button>
+            </div>
+        `).join('');
+
+        // 刷新 debug 面板
+        if (document.getElementById('debugPanel').style.display === 'block') refreshDebug();
+    }
+
+    function refreshDebug() {
+        document.getElementById('debugPanel').innerHTML =
+            people.map((p, i) => `<strong>第${i+1}张 OCR 原始输出：</strong>\n${escapeHtml(p.rawText || '（空）')}\n${'─'.repeat(40)}`).join('\n\n');
+    }
+
+    document.getElementById('toggleDebugBtn').addEventListener('click', () => {
+        const panel = document.getElementById('debugPanel');
+        if (panel.style.display === 'none' || !panel.style.display) {
+            refreshDebug(); panel.style.display = 'block';
+        } else {
+            panel.style.display = 'none';
+        }
+    });
+
+    // ========== 日期 / 时间 / 价格 ==========
+    document.querySelectorAll('.time-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            selectedTime = this.dataset.time;
+            document.querySelectorAll('.time-btn').forEach(el => el.classList.remove('selected'));
+            this.classList.add('selected');
+            document.getElementById('customTime').value = selectedTime;
+        });
+    });
+
+    document.getElementById('customTime').addEventListener('change', e => {
+        selectedTime = e.target.value;
+        document.querySelectorAll('.time-btn').forEach(el => el.classList.remove('selected'));
+    });
+
+    document.querySelectorAll('.price-option').forEach(opt => {
+        opt.addEventListener('click', function() {
+            selectedPrice = parseInt(this.dataset.price);
+            document.querySelectorAll('.price-option').forEach(el => el.classList.remove('selected'));
+            this.classList.add('selected');
+            document.getElementById('customPrice').value = '';
+            document.getElementById('customPriceCard').classList.remove('active');
+        });
+    });
+
+    function onCustomPriceFocus() {
+        document.querySelectorAll('.price-option').forEach(el => el.classList.remove('selected'));
+        document.getElementById('customPriceCard').classList.add('active');
+    }
+
+    function onCustomPriceInput(val) {
+        const v = parseInt(val);
+        selectedPrice = (v > 0) ? v : null;
+        const card = document.getElementById('customPriceCard');
+        if (v > 0) card.classList.add('active');
+        else card.classList.remove('active');
+    }
+
+    // ========== 生成订单 ==========
+    document.getElementById('generateBtn').addEventListener('click', () => {
+        if (ocrPending > 0)         return showMsg('⏳ 识别仍在进行中，请稍等', 'info');
+        if (people.length === 0)    return showMsg('❌ 请先上传证件照', 'error');
+        const dateVal = document.getElementById('showDate').value;
+        if (!dateVal)               return showMsg('❌ 请选择演出日期', 'error');
+        if (!selectedTime)          return showMsg('❌ 请选择场次时间', 'error');
+        if (!selectedPrice)         return showMsg('❌ 请选择票价', 'error');
+        const phone = document.getElementById('phone').value.trim();
+        if (!phone)                 return showMsg('❌ 请输入联系电话', 'error');
+        const incomplete = people.find(p => !p.name || !p.number);
+        if (incomplete)             return showMsg('❌ 请补全所有旅客的姓名和证件号', 'error');
+
+        const dateStr = new Date(dateVal + 'T00:00:00').toLocaleDateString('zh-CN', {
+            year: 'numeric', month: 'long', day: 'numeric'
+        });
+        const total = selectedPrice * people.length;
+
+        let text = '━━━━━━━━━━━━━━━━━━━━━━━\n';
+        text += `演出：驼铃传奇\n`;
+        text += `日期：${dateStr}  ${selectedTime}\n`;
+        text += `人数：${people.length} 人\n`;
+        text += `票价：¥${selectedPrice} / 张\n`;
+        text += `合计：¥${total}\n`;
+        text += `\n旅客信息：\n`;
+        people.forEach((p, i) => {
+            const label = p.type === 'idcard' ? '身份证' : '护照';
+            text += `  ${i+1}. ${p.name}  ${label}：${p.number}\n`;
+        });
+        text += `\n联系电话：${phone}\n`;
+        text += '━━━━━━━━━━━━━━━━━━━━━━━';
+
+        document.getElementById('orderBox').textContent = text;
+        document.getElementById('outputDiv').style.display = 'block';
+        document.getElementById('outputDiv').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        showMsg('✅ 订单生成成功！', 'success');
+    });
+
+    document.getElementById('copyOrderBtn').addEventListener('click', () => {
+        const txt = document.getElementById('orderBox').textContent;
+        navigator.clipboard.writeText(txt).then(() => showMsg('✅ 订单已复制到剪贴板', 'success'));
+    });
+
+    document.getElementById('copyPhoneBtn').addEventListener('click', () => {
+        const p = document.getElementById('phone').value.trim();
+        if (!p) return showMsg('❌ 请先填写联系电话', 'error');
+        navigator.clipboard.writeText(p).then(() => showMsg('✅ 电话号码已复制', 'success'));
+    });
+
+    document.getElementById('printOrderBtn').addEventListener('click', () => {
+        const content = document.getElementById('orderBox').textContent;
+        const win = window.open('', '_blank');
+        win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>驼铃传奇订单</title>
+<style>body{font-family:"Microsoft YaHei",monospace;padding:30px;font-size:15px;}
+pre{white-space:pre-wrap;line-height:1.8;}
+h2{margin-bottom:20px;}</style></head><body>
+<h2>🐪 驼铃传奇 - 门票订单</h2><pre>${escapeHtml(content)}</pre>
+<script>window.onload=()=>{window.print();}<\/script></body></html>`);
+        win.document.close();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', resetAllData);
+
+    function resetAllData() {
+        images = []; people = []; ocrPending = 0;
+        selectedPrice = null; selectedTime = null;
+        document.getElementById('fileInput').value = '';
+        document.getElementById('imgGrid').innerHTML = '';
+        document.getElementById('ocrDiv').style.display = 'none';
+        document.getElementById('ocrLoadingArea').innerHTML = '';
+        document.getElementById('outputDiv').style.display = 'none';
+        document.getElementById('showDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('phone').value = '';
+        document.getElementById('customTime').value = '';
+        document.getElementById('customPrice').value = '';
+        document.getElementById('customPriceCard').classList.remove('active');
+        document.querySelectorAll('.price-option').forEach(el => el.classList.remove('selected'));
+        document.querySelectorAll('.time-btn').forEach(el => el.classList.remove('selected'));
+        document.getElementById('msg').classList.remove('show');
+        document.getElementById('debugPanel').style.display = 'none';
+    }
+
+    // ========== 工具函数 ==========
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    let msgTimer = null;
+    function showMsg(text, type, duration = 3500) {
+        const el = document.getElementById('msg');
+        el.textContent = text;
+        el.className = `msg show msg-${type}`;
+        if (msgTimer) clearTimeout(msgTimer);
+        msgTimer = setTimeout(() => el.classList.remove('show'), duration);
+    }
+
+    // 初始化日期
+    document.getElementById('showDate').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
